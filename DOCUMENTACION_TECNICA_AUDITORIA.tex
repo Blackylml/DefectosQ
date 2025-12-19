@@ -1,0 +1,982 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+% Configuración de listings
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape,
+    stringstyle=\upshape,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    breakatwhitespace=true,
+    columns=flexible
+}
+
+\lstdefinelanguage{PHP}{
+    morekeywords={php,echo,print,require,require_once,include,include_once,function,class,interface,namespace,use,new,public,private,protected,static,return,if,else,elseif,while,for,foreach,do,switch,case,default,try,catch,throw,die,exit,isset,empty,array,unset,global,extends,implements,const,var,declare,finally,yield,goto,list,clone},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{HTML}{
+    morekeywords={html,head,body,div,span,a,p,h1,h2,h3,h4,h5,h6,ul,ol,li,table,tr,td,th,form,input,button,textarea,select,option,script,link,meta,title,img,header,nav,footer,section,article,aside},
+    sensitive=false,
+    morecomment=[s]{<!--}{-->},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{JavaScript}{
+    morekeywords={var,let,const,function,return,if,else,for,while,do,switch,case,default,try,catch,throw,new,this,class,extends,async,await,import,export,from,null,true,false,undefined},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{CSS}{
+    morekeywords={color,background,border,margin,padding,font,width,height,display,position,top,left,right,bottom},
+    sensitive=true,
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Sistema de Registro de Defectos de Soldadura}
+\lhead{Documentación Técnica para Auditoría}
+\rfoot{\thepage}
+\lfoot{\today}
+
+% Portada
+\title{\Huge Sistema de Registro de Defectos de Soldadura\\[1cm]\Large Documentación Técnica para Auditoría}
+\author{Auditoría Técnica de Sistemas}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\thispagestyle{empty}
+
+\newpage
+
+\tableofcontents
+
+\newpage
+
+\section{Portada y Datos del Documento}
+
+\subsection*{Nombre del Sistema}
+Sistema de Registro de Defectos de Soldadura para inspección técnica y control de calidad.
+
+\subsection*{Tipo de Documento}
+Documentación Técnica para Auditoría de Arquitectura y Componentes.
+
+\subsection*{Tecnologías Utilizadas}
+\begin{itemize}
+    \item \textbf{Backend:} PHP 7.4+ con MySQLi para acceso a datos.
+    \item \textbf{Frontend:} HTML5, CSS3, JavaScript con jQuery 3.6.0.
+    \item \textbf{Frameworks/Librerías:} Bootstrap 5.1.3, Chart.js, Select2, TCPDF 6.9, FPDF 1.8.
+    \item \textbf{Base de Datos:} MySQL con tablas para usuarios, reportes, defectos, soldadores, órdenes de trabajo.
+    \item \textbf{Gestor de Dependencias:} Composer.
+    \item \textbf{Componentes UI:} Font Awesome 6.0, Signature Pad para captura digital de firmas.
+\end{itemize}
+
+\subsection*{Fecha de Generación}
+\today
+
+\newpage
+
+\section{Alcance del Documento}
+
+Este documento cubre la documentación técnica de auditoría del sistema completo de registro de defectos de soldadura. Su alcance incluye:
+
+\begin{enumerate}
+    \item Componentes backend: Archivos PHP de configuración, API REST, módulos de negocio.
+    \item Vistas: Archivos HTML/PHP correspondientes a interfaz de usuario por rol.
+    \item Componentes JavaScript: Scripts de funcionalidad cliente y validación de formularios.
+    \item Componentes CSS: Hojas de estilo para presentación y comportamiento visual.
+    \item Integraciones: Librerías externas para PDF, gráficos y componentes UI.
+\end{enumerate}
+
+El documento excluye archivos de terceros ubicados en el directorio \texttt{vendor} de Composer.
+
+\newpage
+
+\section{Descripción General del Sistema}
+
+El sistema de registro de defectos de soldadura es una aplicación web desarrollada en PHP que gestiona la captura, seguimiento y análisis de defectos en procesos de soldadura. El flujo general es el siguiente: inspectores se autentican y crean reportes de cuadrillas de soldadores, capturando defectos en una matriz mediante selección de orden de trabajo, tipo de defecto y datos de cantidad/resolución. Los datos se persisten transaccionalmente en MySQL. El módulo de calidad permite auditoría, edición de estados de defectos con trazabilidad en tabla de auditoría, y consulta de reportes analíticos. El módulo vista proporciona acceso de lectura a estadísticas y reportes en PDF para stakeholders sin privilegios administrativos.
+
+\newpage
+
+\section{Estructura del Proyecto}
+
+\subsection{Directorios Principales}
+
+\begin{itemize}
+    \item \textbf{/config:} Archivo centralizado de configuración de base de datos y funciones helper.
+    \item \textbf{/inspector:} Módulo de inspector con vistas de login, creación de reportes, visualización y PDF.
+    \item \textbf{/calidad:} Módulo de calidad con panel administrativo, edición de defectos, gestión de maestros y reportes.
+    \item \textbf{/vista:} Módulo de vista con panel analítico de lectura y reportes generalizados.
+    \item \textbf{/api:} Endpoints REST JSON para operaciones CRUD de defectos y soldadores.
+    \item \textbf{/assets:} Recursos estáticos: CSS, JavaScript, imágenes.
+    \item \textbf{/vendor:} Dependencias manejadas por Composer (TCPDF, FPDF, autoloader).
+\end{itemize}
+
+\subsection{Archivos en Raíz}
+
+\begin{itemize}
+    \item \texttt{index.php:} Página de landing con selección de rol (Inspector, Calidad, Vista).
+    \item \texttt{composer.json:} Definición de dependencias: TCPDF y FPDF.
+    \item \texttt{composer.lock:} Bloqueo de versiones exactas de dependencias.
+\end{itemize}
+
+\newpage
+
+\section{Componentes Backend (PHP)}
+
+\subsection{config/config.php}
+
+\subsubsection{Identificación}
+Archivo central de configuración y funciones helper globales del sistema.
+
+\subsubsection{Función Técnica Principal}
+Define constantes de conexión a MySQL (host, usuario, contraseña, base de datos). Expone funciones de utilidad: \texttt{conectarDB()} para establecer conexión mysqli, \texttt{limpiarDato()} para sanitización de entradas, \texttt{esUsuarioInspector()} y \texttt{esUsuarioCalidad()} para validación de sesión. Incluye funciones de formateo de fechas y cálculo de períodos temporales (semana, mes, año).
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+function conectarDB() {
+    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    if ($conn->connect_error) {
+        die("Error de conexión: " . $conn->connect_error);
+    }
+    $conn->set_charset("utf8");
+    return $conn;
+}
+\end{lstlisting}
+
+\subsection{index.php}
+
+\subsubsection{Identificación}
+Página de inicio y enrutamiento por rol del sistema.
+
+\subsubsection{Función Técnica Principal}
+Renderiza interfaz HTML con tres tarjetas de rol: Inspector, Calidad y Vista. Cada tarjeta es un enlace que redirige al módulo correspondiente. Utiliza Bootstrap 5, Font Awesome para iconografía y estilos CSS personalizados. No requiere autenticación.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=HTML]
+<a href="inspector/" class="text-decoration-none">
+    <div class="card role-card">
+        <i class="fas fa-search"></i>
+        <h3>Inspector</h3>
+    </div>
+</a>
+\end{lstlisting}
+
+\subsection{api/defectos.php}
+
+\subsubsection{Identificación}
+Endpoint REST JSON para operaciones de lectura y actualización de defectos.
+
+\subsubsection{Función Técnica Principal}
+Expone tres operaciones: GET con parámetro \texttt{reporte\_id} retorna defectos de un reporte, GET con \texttt{soldador\_id} retorna defectos de un soldador con filtro opcional de fecha, POST y PUT actualizan estado de resolución con validación de integridad referencial y logging de cambios. Retorna respuestas JSON con estructura \{\texttt{success}, \texttt{data/message}\}.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if (isset($_GET['reporte_id'])) {
+    $reporte_id = (int)$_GET['reporte_id'];
+    $query = "SELECT dr.id, dr.cantidad, dr.resuelto FROM defectos_reporte 
+              WHERE dr.reporte_id = ? ORDER BY dr.id";
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param("i", $reporte_id);
+\end{lstlisting}
+
+\subsection{api/soldadores.php}
+
+\subsubsection{Identificación}
+Endpoint REST JSON para lectura, creación, actualización y desactivación de soldadores.
+
+\subsubsection{Función Técnica Principal}
+GET obtiene lista de soldadores activos o miembros de cuadrilla específica. POST crea nuevo soldador con validación de campo único \texttt{clave\_soldador}. PUT actualiza datos de soldador. DELETE desactiva soldador lógicamente. Todas las operaciones verifican integridad y retornan JSON con estado de operación.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if (isset($_GET['cuadrilla_id'])) {
+    $cuadrilla_id = (int)$_GET['cuadrilla_id'];
+    $query = "SELECT s.id, s.ficha, s.nombre FROM soldadores s
+              JOIN miembros_cuadrilla mc ON s.id = mc.soldador_id
+              WHERE mc.cuadrilla_id = ? AND s.activo = 1";
+\end{lstlisting}
+
+\subsection{inspector/login.php}
+
+\subsubsection{Identificación}
+Página de autenticación para inspectores.
+
+\subsubsection{Función Técnica Principal}
+Procesa formulario POST con credenciales (usuario, contraseña). Valida contra tabla \texttt{usuarios} con \texttt{rol\_id = 1}. Verifica contraseña con \texttt{password\_verify()}. Si válido, establece sesión \texttt{\$\_SESSION['inspector\_verificado']}, \texttt{inspector\_id}, \texttt{inspector\_nombre}. Redirige a panel de inspector.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT id, nombre, clave FROM usuarios 
+          WHERE usuario = ? AND rol_id = 1 AND activo = 1";
+$stmt = $conn->prepare($query);
+$stmt->bind_param("s", $username);
+if (password_verify($password, $row['clave'])) {
+    $_SESSION['inspector_verificado'] = true;
+}
+\end{lstlisting}
+
+\subsection{inspector/index.php}
+
+\subsubsection{Identificación}
+Panel principal y dashboard del inspector.
+
+\subsubsection{Función Técnica Principal}
+Requiere autenticación previa (\texttt{\$\_SESSION['inspector\_verificado']}). Consulta base de datos para obtener estadísticas de la semana del inspector actual: reportes creados, defectos totales, soldadores evaluados. Renderiza dashboard HTML con botones de acceso a crear reporte, ver reportes anteriores, generar PDF. Muestra tabla de 10 reportes recientes.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if (!$inspector_autenticado) {
+    header('Location: login.php');
+    exit;
+}
+$query = "SELECT COUNT(*) as total FROM reportes 
+          WHERE WEEK(fecha_reporte) = ? AND inspector_id = ?";
+$stmt = $conn->prepare($query);
+\end{lstlisting}
+
+\subsection{inspector/crear\_reporte.php}
+
+\subsubsection{Identificación}
+Formulario de creación de reportes de defectos de soldadura.
+
+\subsubsection{Función Técnica Principal}
+Interfaz compleja con dos fases: (1) Verificación de credenciales de inspector mediante modal, (2) Captura de datos de reporte (cuadrilla, fecha, soldadores, órdenes de trabajo) y matriz dinámicamente renderizada de defectos. Inicia transacción MySQL para insertar: cuadrilla, miembros, reporte, defectos. Captura firma digital en Base64. Valida combinaciones soldador/orden/tipo defecto para evitar duplicados. Registra fecha de creación.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$conn->begin_transaction();
+try {
+    $query = "INSERT INTO cuadrillas (nombre, inspector_id) VALUES (?, ?)";
+    $stmt = $conn->prepare($query);
+    $stmt->bind_param("si", $nombre_cuadrilla, $inspector_id);
+    $stmt->execute();
+    $cuadrilla_id = $conn->insert_id;
+}
+\end{lstlisting}
+
+\subsection{inspector/ver\_reporte.php}
+
+\subsubsection{Identificación}
+Visualización y edición de reporte específico de inspector.
+
+\subsubsection{Función Técnica Principal}
+Obtiene ID de reporte por parámetro GET. Valida pertenencia del reporte al inspector autenticado. Consulta defectos del reporte agrupados por soldador, orden de trabajo y tipo de defecto. Permite edición de cantidad y comentarios. Procesa actualización mediante POST con transacción. Renderiza firma digital si existe.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT r.id, r.fecha_reporte, r.comentarios 
+          FROM reportes r WHERE r.id = ? AND r.inspector_id = ?";
+$stmt = $conn->prepare($query);
+$stmt->bind_param("ii", $reporte_id, $inspector_id);
+\end{lstlisting}
+
+\subsection{inspector/reporte\_pdf.php}
+
+\subsubsection{Identificación}
+Generación de reportes en formato PDF para inspector.
+
+\subsubsection{Función Técnica Principal}
+Extiende clase FPDF con encabezado, pie de página y métodos de layout. Soporta tipos de reporte: individual (reporte específico), por soldador (historial), mensual (período). Consulta datos de defectos, soldadores, órdenes, inspectores. Renderiza tabla con defectos, cantidad, estado de resolución. Incluye gráficos y resumen estadístico. Salida directa como descarga PDF.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+class MYPDF extends FPDF {
+    public function Header() {
+        $this->SetFont('Arial', 'B', 14);
+        $this->Cell(0, 15, 'SISTEMA DE REGISTRO DE DEFECTOS', 0, 1, 'C');
+        $this->Line(10, 25, $this->GetPageWidth() - 10, 25);
+    }
+}
+\end{lstlisting}
+
+\subsection{inspector/reportes\_anteriores.php}
+
+\subsubsection{Identificación}
+Listado paginado de reportes anteriores del inspector.
+
+\subsubsection{Función Técnica Principal}
+Consulta reportes del inspector autenticado ordenados descendentemente por fecha. Soporta filtros por rango de fechas y búsqueda por cuadrilla. Renderiza tabla con columnas: fecha, cuadrilla, total de defectos, acciones (ver, PDF). Implementa paginación de 10 reportes por página. Enlaces dinámicos a visualización detallada.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT r.id, r.fecha_reporte, c.nombre as cuadrilla, 
+          COUNT(*) as total_defectos FROM reportes r
+          JOIN cuadrillas c ON r.cuadrilla_id = c.id
+          WHERE r.inspector_id = ? ORDER BY r.fecha_reporte DESC";
+\end{lstlisting}
+
+\subsection{inspector/crear\_cuadrilla.php}
+
+\subsubsection{Identificación}
+Gestión simple de creación de cuadrillas.
+
+\subsubsection{Función Técnica Principal}
+Formulario para crear nueva cuadrilla con nombre y asignación de miembros (soldadores). Valida nombre único. Inserta registro en tabla \texttt{cuadrillas} y luego inserta relaciones en \texttt{miembros\_cuadrilla}. Renderiza listado de cuadrillas existentes.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "INSERT INTO cuadrillas (nombre, inspector_id) VALUES (?, ?)";
+$stmt = $conn->prepare($query);
+$stmt->bind_param("si", $nombre_cuadrilla, $inspector_id);
+\end{lstlisting}
+
+\subsection{calidad/index.php}
+
+\subsubsection{Identificación}
+Página de acceso al módulo de calidad.
+
+\subsubsection{Función Técnica Principal}
+Implementa control de acceso por clave precompartida (\texttt{qualitymasterkey25}). Valida entrada POST y establece sesión \texttt{\$\_SESSION['calidad\_autorizado']} si clave correcta. Redirige a panel de calidad. No requiere base de datos para autenticación.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if ($clave === 'qualitymasterkey25') {
+    $_SESSION['calidad_autorizado'] = true;
+    header('Location: panel.php');
+}
+\end{lstlisting}
+
+\subsection{calidad/panel.php}
+
+\subsubsection{Identificación}
+Panel principal del módulo de calidad.
+
+\subsubsection{Función Técnica Principal}
+Requiere sesión de calidad activa. Consulta estadísticas globales: cantidad de soldadores activos, órdenes de trabajo, tipos de defectos, reportes de semana actual. Renderiza dashboard con cards mostrando métricas clave. Proporciona navegación a secciones de administración, edición de defectos y reportes analíticos.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if (!isset($_SESSION['calidad_autorizado']) || 
+    $_SESSION['calidad_autorizado'] !== true) {
+    header('Location: index.php');
+    exit;
+}
+$query = "SELECT COUNT(*) AS total FROM soldadores WHERE activo = 1";
+\end{lstlisting}
+
+\subsection{calidad/edicion\_defectos.php}
+
+\subsubsection{Identificación}
+Interfaz de edición masiva de estados de defectos con auditoría.
+
+\subsubsection{Función Técnica Principal}
+Implementa filtros por reporte, soldador, orden de trabajo, tipo defecto, estado. Agrupa defectos y permite cambio de estado (pendiente/resuelto) mediante checkboxes. Procesa POST con actualización transaccional: UPDATE en \texttt{defectos\_reporte}, luego registra cambio en tabla \texttt{auditoria\_resoluciones} con usuario\_id, estado anterior, estado nuevo, timestamp. Valida que cambio sea efectivo antes de registrar auditoría.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$conn->begin_transaction();
+$query = "UPDATE defectos_reporte SET resuelto = ? 
+          WHERE soldador_id = ? AND tipo_defecto_id = ?";
+$stmt_auditoria = $conn->prepare("INSERT INTO auditoria_resoluciones 
+    (defecto_reporte_id, usuario_id, estado_anterior, estado_nuevo) VALUES (?,?,?,?)");
+$conn->commit();
+\end{lstlisting}
+
+\subsection{calidad/ordenes\_trabajo.php}
+
+\subsubsection{Identificación}
+Gestión CRUD de órdenes de trabajo.
+
+\subsubsection{Función Técnica Principal}
+Soporta acciones POST: crear orden (INSERT), actualizar (UPDATE), desactivar lógicamente (UPDATE activo=0). Valida campo único \texttt{numero\_ot}. Renderiza tabla de órdenes activas con modal para formularios. Implementa paginación y búsqueda. Todas las operaciones verifican integridad referencial antes de eliminar.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+if (isset($_POST['accion']) && $_POST['accion'] === 'crear') {
+    $numero_ot = limpiarDato($conn, $_POST['numero_ot']);
+    $query = "INSERT INTO ordenes_trabajo (numero_ot, nombre_equipo) VALUES (?, ?)";
+    $stmt = $conn->prepare($query);
+}
+\end{lstlisting}
+
+\subsection{calidad/admin (módulo de administración)}
+
+\subsubsection{Identificación}
+Directorio contenedor de archivos CRUD para mantenimiento de maestros.
+
+\subsubsection{Función Técnica Principal}
+Subdirectorio de administración que contiene archivos para CRUD de: soldadores (CRUD, desactivación), tipos de defectos (CRUD), usuarios (creación, modificación de rol). Cada archivo implementa validaciones específicas, verificación de integridad referencial y mensajes de usuario.
+
+\subsection{calidad/ver\_reporte.php}
+
+\subsubsection{Identificación}
+Visualización detallada de reporte específico desde módulo de calidad.
+
+\subsubsection{Función Técnica Principal}
+Obtiene ID de reporte y consulta información completa: inspector, cuadrilla, fecha, defectos agrupados. Renderiza tabla con datos expandibles. Permite acceso a edición de defectos desde este contexto. Incluye enlace para generar PDF del reporte.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT r.id, r.fecha_reporte, u.nombre as inspector,
+          c.nombre as cuadrilla FROM reportes r
+          JOIN usuarios u ON r.inspector_id = u.id
+          JOIN cuadrillas c ON r.cuadrilla_id = c.id WHERE r.id = ?";
+\end{lstlisting}
+
+\subsection{calidad/reportes (módulo de reportes)}
+
+\subsubsection{Identificación}
+Directorio contenedor de archivos de generación de reportes analíticos.
+
+\subsubsection{Función Técnica Principal}
+Contiene 9 archivos PHP que generan reportes especializados: por soldador (defectos totales, tipos más comunes), por inspector (productividad, defectos bajo responsabilidad), por orden de trabajo (defectos asociados), consolidado semanal (resumen de defectos por período), mensual, anual, general. Cada reporte incluye filtros, visualización de tabla, exportación a PDF mediante TCPDF.
+
+\subsection{vista/index.php}
+
+\subsubsection{Identificación}
+Panel de vista (lectura) del sistema.
+
+\subsubsection{Función Técnica Principal}
+Acceso sin autenticación a estadísticas agregadas: total de soldadores, órdenes, reportes, defectos. Consulta top 5 soldadores con más defectos y top 5 tipos de defectos. Renderiza gráficos Chart.js de barras para visualización. Proporciona acceso a búsqueda de reportes y generación de PDF.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT s.nombre, SUM(dr.cantidad) AS total_defectos
+          FROM soldadores s JOIN defectos_reporte dr ON s.id = dr.soldador_id
+          GROUP BY s.id ORDER BY total_defectos DESC LIMIT 5";
+\end{lstlisting}
+
+\subsection{vista/buscar\_reportes.php}
+
+\subsubsection{Identificación}
+Búsqueda y filtrado de reportes para módulo vista.
+
+\subsubsection{Función Técnica Principal}
+Implementa filtros por rango de fechas, inspector, cuadrilla, estado de resolución. Consulta reportes con información agregada de defectos. Renderiza tabla con resultados paginados. Incluye acciones de visualización detallada y generación de PDF para reporte seleccionado.
+
+\subsubsection{Fragmento de Evidencia}
+\begin{lstlisting}[language=PHP]
+$query = "SELECT r.id, r.fecha_reporte, u.nombre as inspector,
+          COUNT(*) as defectos FROM reportes r
+          LEFT JOIN usuarios u ON r.inspector_id = u.id
+          GROUP BY r.id WHERE 1=1";
+\end{lstlisting}
+
+\subsection{vista/generar\_pdf.php}
+
+\subsubsection{Identificación}
+Generación de PDF para módulo vista sin restricción de rol.
+
+\subsubsection{Función Técnica Principal}
+Solicita reporte\_id por GET. Consulta datos completos de reporte: inspector, cuadrilla, defectos, firma. Genera PDF mediante TCPDF con similar estructura a \texttt{reporte\_pdf.php} de inspector pero con acceso abierto. Renderiza defectos en tabla, incluye estadísticas de resolución.
+
+\subsection{vista/ver\_reporte.php}
+
+\subsubsection{Identificación}
+Visualización detallada de reporte sin restricción de acceso.
+
+\subsubsection{Función Técnica Principal}
+Similar a visualización en inspector y calidad, pero sin validación de sesión. Obtiene reporte por ID, renderiza información completa de defectos con filtros opcionales. Proporciona acceso a generación de PDF sin requisitos de autenticación.
+
+\newpage
+
+\section{Componentes Frontend (Vistas HTML / PHP)}
+
+Las vistas en este sistema se implementan como archivos .php que contienen tanto lógica backend como renderizado HTML. Se utilizan Bootstrap 5 para estructura responsive, Font Awesome para iconografía, y CSS personalizado en \texttt{/assets/css/style.css}.
+
+\subsection{index.php - Portada Principal}
+
+\subsubsection{Identificación de la Vista}
+Página de acceso inicial del sistema sin autenticación.
+
+\subsubsection{Función Técnica}
+Renderiza navegación superior con branding. Presenta tres tarjetas seleccionables (card role-card) con iconos y descripción de cada rol: Inspector (búsqueda), Calidad (gráfico), Vista (ojo). Cada tarjeta es un enlace `<a>` a su módulo correspondiente. Utiliza Grid Bootstrap (row/col-md-4) para layout de tres columnas centrado.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<div class="card role-card">
+    <i class="fas fa-search"></i>
+    <h3>Inspector</h3>
+    <p>Registrar defectos y generar reportes</p>
+</div>
+\end{lstlisting}
+
+\subsection{inspector/login.php}
+
+\subsubsection{Identificación de la Vista}
+Formulario de autenticación para rol Inspector.
+
+\subsubsection{Función Técnica}
+Renderiza formulario HTML con campos username y password en input-group con iconografía Font Awesome. Muestra alertas Bootstrap (alert-danger, alert-warning) según resultado de autenticación. Estilos CSS personalizados (login-container, login-card, login-header) definen layout centrado con sombra.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<form method="post" action="">
+    <input type="text" class="form-control" id="username" name="username" required>
+    <input type="password" class="form-control" id="password" name="password" required>
+    <button type="submit" class="btn btn-primary btn-lg">Iniciar Sesión</button>
+</form>
+\end{lstlisting}
+
+\subsection{inspector/index.php - Dashboard}
+
+\subsubsection{Identificación de la Vista}
+Panel de control principal para Inspector autenticado.
+
+\subsubsection{Función Técnica}
+Renderiza tarjetas de estadísticas (cards con números grandes) para reportes de semana, defectos de semana, soldadores evaluados. Proporciona botones de acción primarios: Crear Reporte, Ver Reportes Anteriores, Generar PDF. Tabla Bootstrap con listado de 10 reportes recientes. Navbar superior con nombre de inspector y botón de logout.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<div class="card">
+    <div class="card-header">Reportes de la Semana</div>
+    <div class="card-body">
+        <h3><?php echo $reportes_semana; ?></h3>
+    </div>
+</div>
+\end{lstlisting}
+
+\subsection{inspector/crear\_reporte.php}
+
+\subsubsection{Identificación de la Vista}
+Formulario complejo de captura de reporte de defectos.
+
+\subsubsection{Función Técnica}
+Modal Bootstrap inicial para verificación de credenciales de inspector. Luego, formulario multicampo: selector de cuadrilla (select Bootstrap), fecha (input date), multiselect de soldadores (Select2), multiselect de órdenes de trabajo (Select2). Matriz dinámicamente generada de tipos de defectos vs. soldadores/órdenes con campos cantidad (input number), resuelto (checkbox), comentarios (textarea). Canvas HTML5 para captura de firma digital. Validación client-side mediante Bootstrap form-validation.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<select id="soldadores" name="soldadores[]" class="form-select select2" multiple>
+    <option></option>
+</select>
+<canvas id="signaturePad" class="signature-pad"></canvas>
+<input type="hidden" id="firma_digital" name="firma_digital">
+\end{lstlisting}
+
+\subsection{inspector/ver\_reporte.php}
+
+\subsubsection{Identificación de la Vista}
+Visualización y edición de reporte específico.
+
+\subsubsection{Función Técnica}
+Renderiza tabla Bootstrap con defectos agrupados. Columnas: soldador, orden trabajo, tipo defecto, cantidad, resuelto, comentarios. Campos son editable (input, checkbox, textarea). Botón de guardar cambios POST. Muestra firma digital si existe mediante `<img src="data:image/png;base64,...">`. Información de cabecera con fecha reporte, inspector, cuadrilla.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<table class="table table-striped">
+    <tr>
+        <td><?php echo $defecto['soldador_nombre']; ?></td>
+        <td><input type="number" name="cantidad" value="<?php echo $defecto['cantidad']; ?>"></td>
+    </tr>
+</table>
+\end{lstlisting}
+
+\subsection{calidad/index.php}
+
+\subsubsection{Identificación de la Vista}
+Formulario de acceso al módulo de Calidad.
+
+\subsubsection{Función Técnica}
+Página de login sin base de datos. Formulario único con campo password (input type="password" con icono input-group Font Awesome). Envío POST valida contra string fijo. Renderiza alerta danger si contraseña incorrecta. Navegación navbar con enlace a inicio.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<input type="password" class="form-control" id="clave" name="clave" required>
+<button type="submit" class="btn btn-primary">Acceder</button>
+\end{lstlisting}
+
+\subsection{calidad/panel.php}
+
+\subsubsection{Identificación de la Vista}
+Dashboard de Calidad.
+
+\subsubsection{Función Técnica}
+Renderiza grid de tarjetas (card) con estadísticas: cantidad de soldadores, órdenes, tipos defectos, reportes semana. Navbar con menú de navegación: Administración, Edición de Defectos, Reportes (dropdown), Logout. Cards con números grandes y descripción. Estructura responsive Bootstrap.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<div class="row">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <h3><?php echo $stats['soldadores']; ?></h3>
+            <p>Soldadores</p>
+        </div>
+    </div>
+</div>
+\end{lstlisting}
+
+\subsection{calidad/edicion\_defectos.php}
+
+\subsubsection{Identificación de la Vista}
+Interfaz de edición masiva de defectos.
+
+\subsubsection{Función Técnica}
+Formulario con múltiples filtros (select): reporte, soldador, orden trabajo, tipo defecto, estado. Tabla Bootstrap que agrupa defectos por combinación. Cada grupo con checkbox de estado (select dropdown con opciones Pendiente/Resuelto). Botón de guardado POST. Renderiza alertas de resultado (success/danger). Soporta expansión/colapso de grupos mediante jQuery.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<table class="table">
+    <tr>
+        <td><?php echo $key; ?></td>
+        <td>
+            <select name="estado[<?php echo $key; ?>]" class="form-select">
+                <option value="0">Pendiente</option>
+                <option value="1">Resuelto</option>
+            </select>
+        </td>
+    </tr>
+</table>
+\end{lstlisting}
+
+\subsection{calidad/ordenes\_trabajo.php}
+
+\subsubsection{Identificación de la Vista}
+Gestión CRUD de órdenes de trabajo.
+
+\subsubsection{Función Técnica}
+Formulario modal Bootstrap para crear/editar órdenes. Tabla Bootstrap listando órdenes activas con columnas: número OT, nombre equipo, acciones (editar, desactivar). Botones con iconografía Font Awesome. Modal con campos input para numero\_ot y nombre\_equipo. Paginación cliente mediante limitación de tabla.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal">
+    Crear Orden de Trabajo
+</button>
+<table class="table">
+    <td><?php echo $orden['numero_ot']; ?></td>
+    <td><?php echo $orden['nombre_equipo']; ?></td>
+</table>
+\end{lstlisting}
+
+\subsection{vista/index.php - Panel Vista}
+
+\subsubsection{Identificación de la Vista}
+Dashboard analítico sin restricción de acceso.
+
+\subsubsection{Función Técnica}
+Renderiza tarjetas de estadísticas agregadas: total soldadores, órdenes, reportes, defectos. Gráficos Chart.js de barra horizontal mostrando top 5 soldadores con más defectos y top 5 tipos de defectos. Navbar con enlaces a búsqueda de reportes. Cartas con iconografía Font Awesome para visualización.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<canvas id="chartSoldadores"></canvas>
+<script>
+    const ctx = document.getElementById('chartSoldadores').getContext('2d');
+    const chart = new Chart(ctx, {type: 'bar', data: {...}});
+</script>
+\end{lstlisting}
+
+\subsection{vista/buscar\_reportes.php}
+
+\subsubsection{Identificación de la Vista}
+Búsqueda y filtrado de reportes para vista.
+
+\subsubsection{Función Técnica}
+Formulario con filtros (inputs date, select inspector, select cuadrilla, checkbox resuelto). Tabla Bootstrap con resultados paginados: fecha reporte, inspector, cuadrilla, defectos total, acciones. Paginación con botones anterior/siguiente.
+
+\subsubsection{Fragmento Representativo}
+\begin{lstlisting}[language=HTML]
+<input type="date" name="fecha_inicio" class="form-control">
+<input type="date" name="fecha_fin" class="form-control">
+<button type="submit" class="btn btn-primary">Buscar</button>
+\end{lstlisting}
+
+\newpage
+
+\section{Componentes JavaScript}
+
+\subsection{assets/js/scripts.js}
+
+\subsubsection{Identificación del Archivo}
+Script global centralizado de funcionalidad cliente para todo el sistema.
+
+\subsubsection{Función Técnica General}
+Archivo de 328 líneas que implementa comportamientos comunes: validación de formularios Bootstrap, inicialización de tooltips y popovers, alertas autodismisibles, Select2 para selectores mejorados, confirmación de acciones, clicks en filas de tablas, auto-submit de filtros, contador de caracteres en textarea, botón flotante de volver arriba, previsualización de imágenes, toggle de contraseña, exportación a Excel, gestión de modales y cambios de estado dinámicos.
+
+\subsubsection{Funciones Principales}
+\begin{itemize}
+    \item \texttt{formatearNumero()}: Formatea número con separadores de miles.
+    \item \texttt{formatearFecha()}: Convierte fecha a formato \texttt{dd/mm/yyyy}.
+    \item Validación de formularios \texttt{.needs-validation}.
+    \item Inicialización de tooltips Bootstrap.
+    \item Select2 multiselect con placeholder y búsqueda.
+    \item Contador de caracteres para textarea con límite.
+    \item Toggle password visibility con icon Font Awesome.
+    \item Exportación a Excel mediante generación de tabla HTML transformada.
+\end{itemize}
+
+\subsubsection{Fragmento de Código}
+\begin{lstlisting}[language=JavaScript]
+function formatearNumero(numero) {
+    return numero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+$('.select2').select2({
+    language: "es",
+    placeholder: "Seleccione una opción",
+    allowClear: true
+});
+\end{lstlisting}
+
+\newpage
+
+\section{Componentes de Estilo (CSS)}
+
+\subsection{assets/css/style.css}
+
+\subsubsection{Identificación del Archivo}
+Hoja de estilos principal que define presentación visual global del sistema.
+
+\subsubsection{Alcance del Estilo Aplicado}
+Global (variables CSS), layout (navbar, cards, contenedores), componentes (botones, formularios, tablas), estados interactivos (hover, focus, active), responsividad (media queries), animaciones y transiciones.
+
+\subsubsection{Variables CSS Definidas}
+\begin{lstlisting}[language=CSS]
+:root {
+    --primary-color: #e74c3c;
+    --primary-dark: #c0392b;
+    --secondary-color: #34495e;
+    --success-color: #2ecc71;
+    --font-family-sans-serif: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+\end{lstlisting}
+
+\subsubsection{Alcances Específicos}
+
+\subsubsubsection{Navbar}
+Color de fondo rojo primario (\#e74c3c), sombra md. Marca y enlaces con color blanco. Hover en enlaces cambia background a rgba blanca con opacidad.
+
+\subsubsubsection{Cards}
+Borde gris claro, border-radius 8px, sombra. Hover: transform translateY(-6px), sombra aumentada. Header con gradiente rojo-oscuro, texto blanco.
+
+\subsubsubsection{Botones}
+Padding 0.6rem 1.2rem, border-radius 4px, transición suave. Primary: fondo rojo, texto blanco, hover aumenta sombra. Outline: color rojo, hover invierte a fondo rojo.
+
+\subsubsubsection{Formularios}
+Inputs: border gris claro, padding 0.6rem 1rem, focus color primario light con sombra rgba roja 0.2.
+
+\subsubsubsection{Tablas}
+Fondo blanco, border-radius para contenedor, thead fondo rojo primario, texto blanco. Hover en filas: background gris claro, cursor pointer.
+
+\subsubsection{Regla Representativa}
+\begin{lstlisting}[language=CSS]
+.card {
+    border: 1px solid var(--grey-medium-color);
+    border-radius: var(--border-radius-md);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-md);
+}
+\end{lstlisting}
+
+\subsection{assets/css/signature-pad.css}
+
+\subsubsection{Identificación del Archivo}
+Hoja de estilos especializada para componente de firma digital Signature Pad.
+
+\subsubsection{Alcance del Estilo Aplicado}
+Componente específico: contenedor de canvas, botones de acción, etiquetas, línea de firma, estados (activo, deshabilitado, modo oscuro), responsividad.
+
+\subsubsection{Componentes Principales}
+
+\subsubsubsection{Contenedor}
+\texttt{.signature-pad-container}: border 1px gris, border-radius 4px, background blanco, overflow hidden. Altura del canvas 200px, responsive a 150px en md y 120px en sm.
+
+\subsubsubsection{Línea de Firma}
+Pseudoelemento \texttt{::before}: línea horizontal en gris claro 50px desde bottom, posicionamiento absoluto.
+
+\subsubsubsection{Estados}
+\texttt{.has-signature}: border color verde (\#28a745).
+\texttt{.required}: border color rojo (\#dc3545).
+\texttt{.disabled}: opacidad 0.6, pointer-events none.
+
+\subsubsubsection{Botones}
+\#signature-clear: color rojo, hover background rojo claro.
+\#signature-save: color verde, hover background verde claro.
+
+\subsubsubsection{Modo Oscuro}
+Media query \texttt{prefers-color-scheme: dark}: background \#2d3748 (contenedor), texto gris claro \#a0aec0, borders \#4a5568.
+
+\subsubsection{Regla Representativa}
+\begin{lstlisting}[language=CSS]
+.signature-pad-container {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: #fff;
+    margin-bottom: 15px;
+    transition: border-color 0.3s ease;
+}
+
+.signature-pad-container.has-signature {
+    border-color: #28a745;
+}
+\end{lstlisting}
+
+\newpage
+
+\section{Integración de Librerías Externas}
+
+\subsection{Bootstrap 5.1.3}
+
+Incluido mediante CDN en todas las vistas. Proporciona grid system (row/col-*), componentes (cards, buttons, forms, navbar, modals, tables, alerts), utilidades (spacing, display, text), responsive utilities (media queries breakpoints).
+
+\subsection{Font Awesome 6.0.0}
+
+Incluido mediante CDN en todas las vistas. Utilizado para iconografía en navbar, botones, inputs (i tags dentro de input-group-text), cards de rol, alertas, enlaces de navegación.
+
+\subsection{jQuery 3.6.0}
+
+Incluido mediante CDN. Utilizado en \texttt{scripts.js} para manipulación del DOM, event handling, AJAX, inicialización de componentes Bootstrap (tooltips, popovers, modals).
+
+\subsection{Select2 4.1.x}
+
+Incluido mediante CDN. Inicializado en \texttt{scripts.js}. Utilizado en formularios de creación de reporte para multiselect de soldadores y órdenes de trabajo con búsqueda.
+
+\subsection{Chart.js 3.x}
+
+Incluido mediante CDN en vistas de reportes analíticos (\texttt{vista/index.php}). Genera gráficos de barras para top 5 soldadores y tipos de defectos.
+
+\subsection{TCPDF 6.9 (Composer)}
+
+Librería descargada por Composer. Utilizada en \texttt{calidad/reportes/reporte\_pdf.php} para generación de reportes PDF con tablas, encabezados personalizados, múltiples páginas y elementos de layout.
+
+\subsection{FPDF 1.8 (Composer)}
+
+Librería descargada por Composer. Utilizada en \texttt{inspector/reporte\_pdf.php} para generación de reportes PDF con clase extendida \texttt{MYPDF} que personaliza encabezado y pie de página.
+
+\subsection{Signature Pad (JavaScript Library)}
+
+Librería de terceros para captura de firma digital en canvas HTML5. Utilizada en \texttt{inspector/crear\_reporte.php} para captura de firma del inspector. Integrada con Canvas API y convertida a Base64 para almacenamiento.
+
+\newpage
+
+\section{Flujos de Datos y Transacciones}
+
+\subsection{Flujo de Creación de Reporte (Inspector)}
+
+\begin{enumerate}
+    \item Inspector accede a \texttt{inspector/crear\_reporte.php}.
+    \item Modal solicita credenciales de inspector (usuario, contraseña).
+    \item Validación en backend: SELECT usuario con password\_verify(), sesión \texttt{\$\_SESSION['inspector\_verificado']} establecida.
+    \item Formulario principal: selección cuadrilla, fecha, soldadores (multiselect Select2), órdenes trabajo (multiselect Select2).
+    \item Matriz dinámicamente renderizada: tipos defectos vs. soldadores/órdenes.
+    \item Inspector captura firma en canvas Signature Pad.
+    \item POST a servidor con datos JSON de defectos y firma en Base64.
+    \item Transacción MySQL comienza: INSERT cuadrilla, INSERT miembros\_cuadrilla (múltiples filas), INSERT reporte, INSERT defectos\_reporte (múltiples filas).
+    \item Transacción confirma o revierte en caso de error.
+    \item Respuesta JSON con ID de reporte creado o mensaje de error.
+\end{enumerate}
+
+\subsection{Flujo de Edición de Defectos (Calidad)}
+
+\begin{enumerate}
+    \item Usuario de Calidad accede a \texttt{calidad/edicion\_defectos.php}.
+    \item Filtros aplicados: reporte, soldador, orden trabajo, tipo defecto, estado.
+    \item Consulta GROUP BY agrupa defectos por \texttt{(soldador\_id, orden\_trabajo\_id, tipo\_defecto\_id, reporte\_id)}.
+    \item Tabla con checkbox de estado para cada agrupación.
+    \item POST con array de estados keyed por agrupación.
+    \item Para cada cambio:
+    \begin{itemize}
+        \item Transacción comienza.
+        \item UPDATE defectos\_reporte SET resuelto = ? WHERE (...).
+        \item SELECT defectos actualizados para obtener IDs.
+        \item INSERT auditoria\_resoluciones con usuario\_id, estado\_anterior, estado\_nuevo, timestamp.
+        \item Transacción confirma.
+    \end{itemize}
+    \item Respuesta con confirmación de cambios o error.
+\end{enumerate}
+
+\subsection{Flujo de Generación de Reportes PDF}
+
+\begin{enumerate}
+    \item Usuario solicita PDF mediante GET con parámetros (tipo, id, filtros).
+    \item \texttt{inspector/reporte\_pdf.php} o \texttt{calidad/reportes/reporte\_pdf.php} procesa solicitud.
+    \item Consultas de base de datos obtienen datos de reporte: defectos, soldadores, órdenes, inspector.
+    \item Generación de PDF mediante FPDF o TCPDF:
+    \begin{itemize}
+        \item Instancia de clase extendida (\texttt{MYPDF}).
+        \item Encabezado con logo y título en cada página.
+        \item Renderizado de tabla con defectos agrupados.
+        \item Pie de página con número de página y fecha.
+        \item Estadísticas de resumen: total defectos, resueltos, pendientes.
+    \end{itemize}
+    \item Salida PDF como \texttt{Content-Type: application/pdf} con disposición attachment.
+\end{enumerate}
+
+\newpage
+
+\section{Modelos de Base de Datos (Referencia)}
+
+Aunque el análisis no incluye schema SQL específico, se infieren las siguientes tablas por referencias en consultas:
+
+\begin{enumerate}
+    \item \textbf{usuarios}: id, usuario, clave (hashed), nombre, rol\_id, activo.
+    \item \textbf{soldadores}: id, ficha, clave\_soldador, nombre, activo.
+    \item \textbf{cuadrillas}: id, nombre, inspector\_id, fecha\_creacion.
+    \item \textbf{miembros\_cuadrilla}: cuadrilla\_id, soldador\_id.
+    \item \textbf{reportes}: id, inspector\_id, cuadrilla\_id, fecha\_reporte, comentarios, firma\_digital, fecha\_registro.
+    \item \textbf{ordenes\_trabajo}: id, numero\_ot, nombre\_equipo, activo.
+    \item \textbf{tipos\_defectos}: id, nombre, activo.
+    \item \textbf{defectos\_reporte}: id, reporte\_id, soldador\_id, orden\_trabajo\_id, tipo\_defecto\_id, cantidad, resuelto, comentario.
+    \item \textbf{auditoria\_resoluciones}: id, defecto\_reporte\_id, usuario\_id, estado\_anterior, estado\_nuevo, fecha\_cambio.
+\end{enumerate}
+
+\newpage
+
+\section{Mecanismos de Seguridad Observados}
+
+\subsection{Autenticación}
+\begin{itemize}
+    \item Inspector: Autenticación por usuario/contraseña con \texttt{password\_verify()} contra tabla usuarios.
+    \item Calidad: Control de acceso por clave precompartida (no recomendado en auditoría, pero presente).
+    \item Vista: Acceso sin autenticación (portal público).
+\end{itemize}
+
+\subsection{Validación de Entrada}
+Función \texttt{limpiarDato()} utiliza \texttt{real\_escape\_string()} para sanitización. Prepared statements con \texttt{\$\_SESSION} variables utilizadas en consultas para prevenir SQL injection.
+
+\subsection{Sesión}
+Sesiones PHP estándar con validación de variables de sesión (\texttt{\$\_SESSION['inspector\_verificado']}, \texttt{\$\_SESSION['calidad\_autorizado']}).
+
+\subsection{Almacenamiento de Datos Sensibles}
+Contraseñas hasheadas con \texttt{password\_verify()}. Firma digital almacenada como Base64 en campo de texto.
+
+\newpage
+
+\section{Conclusión}
+
+El sistema de registro de defectos de soldadura implementa una arquitectura modular PHP con tres roles diferenciados (Inspector, Calidad, Vista), cada uno con acceso segregado a funcionalidades específicas. Utiliza MySQL como base de datos con patrón de prepared statements y transacciones para integridad de datos. El frontend utiliza Bootstrap 5 para responsividad, Select2 para selección avanzada, Chart.js para visualización y Signature Pad para captura digital. Las vistas generan reportes en PDF mediante FPDF y TCPDF. El sistema implementa auditoría de cambios mediante tabla de auditoría\_resoluciones con trazabilidad de usuario, estado anterior y nuevo.
+
+La documentación técnica anterior describe los componentes, flujos de datos, integración de librerías y mecanismos de seguridad observables en el código fuente analizado.
+
+\end{document}
