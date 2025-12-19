@@ -1,0 +1,173 @@
+/**
+ * Estilos para el pad de firma digital
+ */
+
+.signature-pad-container {
+    position: relative;
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background-color: #fff;
+    overflow: hidden;
+    margin-bottom: 15px;
+}
+
+.signature-pad {
+    width: 100%;
+    height: 200px;
+    touch-action: none;
+}
+
+.signature-pad-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 10px;
+    background-color: #f8f9fa;
+    border-top: 1px solid #ddd;
+}
+
+.signature-pad-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.signature-pad-label {
+    font-size: 14px;
+    color: #6c757d;
+    margin-bottom: 5px;
+}
+
+.signature-pad-container::before {
+    content: "";
+    position: absolute;
+    bottom: 50px;
+    left: 20px;
+    right: 20px;
+    height: 1px;
+    background-color: rgba(0, 0, 0, 0.1);
+    z-index: 1;
+}
+
+/* Estilo para cuando hay una firma */
+.signature-pad-container.has-signature {
+    border-color: #28a745;
+}
+
+/* Estilo para indicar que se requiere firma */
+.signature-pad-container.required {
+    border-color: #dc3545;
+}
+
+/* Mensajes de ayuda */
+.signature-hint {
+    font-size: 12px;
+    color: #6c757d;
+    text-align: center;
+    padding: 10px 0;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #ddd;
+}
+
+/* Botones */
+#signature-clear {
+    color: #dc3545;
+}
+
+#signature-clear:hover {
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+}
+
+#signature-save {
+    color: #28a745;
+}
+
+#signature-save:hover {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+
+/* Vista previa de la firma */
+.signature-preview {
+    display: none;
+    max-width: 100%;
+    max-height: 100px;
+    margin-top: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+    background-color: #fff;
+}
+
+.signature-preview img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .signature-pad {
+        height: 150px;
+    }
+    
+    .signature-pad-container::before {
+        bottom: 40px;
+    }
+}
+
+@media (max-width: 576px) {
+    .signature-pad {
+        height: 120px;
+    }
+    
+    .signature-pad-container::before {
+        bottom: 30px;
+    }
+    
+    .signature-pad-footer {
+        flex-direction: column;
+        gap: 5px;
+    }
+}
+
+/* Animaciones */
+.signature-pad-container {
+    transition: border-color 0.3s ease;
+}
+
+.signature-pad-actions button {
+    transition: all 0.2s ease;
+}
+
+/* Estado de desactivado */
+.signature-pad-container.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* Modo oscuro */
+@media (prefers-color-scheme: dark) {
+    .signature-pad-container {
+        background-color: #2d3748;
+        border-color: #4a5568;
+    }
+    
+    .signature-pad-footer {
+        background-color: #1a202c;
+        border-top-color: #4a5568;
+    }
+    
+    .signature-hint {
+        background-color: #1a202c;
+        border-bottom-color: #4a5568;
+        color: #a0aec0;
+    }
+    
+    .signature-pad-label {
+        color: #a0aec0;
+    }
+    
+    .signature-pad-container::before {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+}
